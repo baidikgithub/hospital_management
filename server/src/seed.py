@@ -1,5 +1,6 @@
 """Create starter departments and accounts: python -m src.seed
 
+Reads ADMIN_PASSWORD and STAFF_PASSWORD from the environment or server/.env.
 Safe to run again; anything that already exists is left alone.
 """
 
@@ -47,9 +48,16 @@ def seed(database: Database, admin_password: str, staff_password: str) -> None:
         db.commit()
 
 
+def _required(name: str) -> str:
+    value = os.getenv(name, "")
+    if len(value) < 8:
+        raise SystemExit(f"Set {name} in server/.env first (at least 8 characters).")
+    return value
+
+
 if __name__ == "__main__":
     seed(
         Database(settings.database_url),
-        os.getenv("ADMIN_PASSWORD", "admin1234"),
-        os.getenv("STAFF_PASSWORD", "staff1234"),
+        _required("ADMIN_PASSWORD"),
+        _required("STAFF_PASSWORD"),
     )

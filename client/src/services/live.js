@@ -1,14 +1,16 @@
 // One WebSocket shared by the whole page. It only says "something changed";
 // screens refetch what they need. It reconnects by itself.
 
+import { SERVER_URL } from "./api.js";
+
 const listeners = new Set();
 let socket = null;
 let retryTimer = null;
 let retryDelay = 1000;
 
 function connect() {
-  const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-  const current = new WebSocket(`${scheme}://${window.location.host}/ws/queues`);
+  const base = (SERVER_URL || window.location.origin).replace(/^http/, "ws");
+  const current = new WebSocket(`${base}/ws/queues`);
   socket = current;
   current.onmessage = (event) => {
     retryDelay = 1000;

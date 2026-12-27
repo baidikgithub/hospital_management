@@ -1,6 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import pytest
+from fastapi.testclient import TestClient
+
+from src import main
+from src.config.settings import _database_url
+from src.modules.queues import service as queue_service
 
 
 def register(api, n=1, department_id=1, **overrides):
@@ -230,3 +236,47 @@ def test_daily_report(api, login, time):
 
     empty = api.get("/api/reports/daily?date=2026-03-01", headers=admin).json()
     assert empty["totals"]["registered"] == 0 and empty["by_hour"] == []
+
+
+# --- errors and deployment
+
+
+def test_unknown_address_uses_the_error_format(api):
+    response = api.post("/api/nope")
+    assert response.status_code in (404, 405)
+    assert set(response.json()["error"]) == {"code", "message"}
+
+
+def test_without_a_built_client(db_url, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "settings", replace(main.settings, client_dist=tmp_path))
+    with TestClient(main.create_app(db_url)) as client:
+        assert client.get("/").status_code == 200
+        missing = client.get("/nope")
+        assert (missing.status_code, missing.json()["error"]["code"]) == (404, "not_found")
+
+
+def test_a_crash_is_reported_as_json(db_url, monkeypatch):
+    def broken(_db):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(queue_service, "all_public_queues", broken)
+    with TestClient(main.create_app(db_url), raise_server_exceptions=False) as client:
+        response = client.get("/api/queues")
+    assert (response.status_code, response.json()["error"]["code"]) == (500, "server_error")
+    assert "boom" not in response.text
+
+
+def test_vercel_needs_a_database_url(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("DATABASE_URL", "")
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        _database_url()
+
+
+def test_only_the_configured_site_may_call_the_server(db_url, monkeypatch):
+    site = "https://site.example"
+    monkeypatch.setattr(main, "settings", replace(main.settings, client_origins=(site,)))
+    with TestClient(main.create_app(db_url)) as client:
+        for origin, allowed in ((site, site), ("https://other.example", None)):
+            response = client.get("/api/health", headers={"Origin": origin})
+            assert response.headers.get("access-control-allow-origin") == allowed

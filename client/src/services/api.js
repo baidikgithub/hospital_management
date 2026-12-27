@@ -1,3 +1,6 @@
+// Where the server is. Empty when it shares the site's address, as in local development.
+export const SERVER_URL = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "");
+
 const TOKEN_KEY = "opd.session";
 
 let onSessionEnded = () => {};
@@ -27,7 +30,7 @@ async function send(method, path, body) {
 
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${SERVER_URL}/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

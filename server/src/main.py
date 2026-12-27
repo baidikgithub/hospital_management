@@ -4,6 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -43,6 +44,13 @@ def create_app(database_url: str = settings.database_url) -> FastAPI:
     app.state.db = database
     app.state.hub = Hub()
     install_error_handlers(app)
+    if settings.client_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.client_origins,
+            allow_methods=["GET", "POST", "PATCH"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
 
     api = APIRouter(prefix="/api")
     for router in (auth_router, tokens, queues, departments, reports, users):
@@ -65,6 +73,12 @@ def create_app(database_url: str = settings.database_url) -> FastAPI:
             if path.startswith("api/"):
                 raise NotFound("not_found", "No such endpoint.")
             return FileResponse(index)
+
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def root():
+            return {"status": "ok", "message": "OPD Queue API. See /docs."}
 
     return app
 
