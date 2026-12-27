@@ -1,0 +1,17 @@
+/* Mantine sits in a later layer, so its components win over the plain element rules in
+   global.css. Its page-wide reset is left out on purpose: it would restyle the other pages.
+   Using another Mantine component means importing its stylesheet here. */
+@layer app, mantine;
+@import "./global.css" layer(app);
+@import "@mantine/core/styles/default-css-variables.layer.css";
+@import "@mantine/core/styles/UnstyledButton.layer.css";
+@import "@mantine/core/styles/Loader.layer.css";
+@import "@mantine/core/styles/Button.layer.css";
+@import "@mantine/core/styles/ActionIcon.layer.css";
+@import "@mantine/core/styles/CloseButton.layer.css";
+@import "@mantine/core/styles/Input.layer.css";
+@import "@mantine/core/styles/PasswordInput.layer.css";
+@import "@mantine/core/styles/Alert.layer.css";
+
+/* Text under 16px makes phones zoom in when a field is tapped. */
+.auth input { font-size: 1rem; }

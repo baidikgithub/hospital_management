@@ -24,10 +24,10 @@ export default function App() {
     <Routes>
       <Route path="/kiosk" element={<Kiosk />} />
       <Route path="/display" element={<DisplayBoard />} />
+      <Route path="/login" element={<Login />} />
       <Route element={<PublicLayout />}>
         <Route path="/" element={<PhoneRegistration />} />
         <Route path="/t/:code" element={<TokenStatus />} />
-        <Route path="/login" element={<Login />} />
         <Route
           path="*"
           element={

@@ -8,7 +8,7 @@ export function PublicLayout() {
         <Link to="/" className="brand">OPD Queue</Link>
         <nav>
           <NavLink to="/display">Live board</NavLink>
-          <NavLink to="/login">Staff</NavLink>
+          <NavLink to="/login">Staff sign in</NavLink>
         </nav>
       </header>
       <main><Outlet /></main>
